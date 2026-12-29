@@ -1,0 +1,151 @@
+{
+  "format": 1,
+  "project": "catalog",
+  "baseline": null,
+  "goals": [
+    {
+      "id": "G1",
+      "summary": "读者可按多个兴趣标签找书",
+      "owner": "目录负责人（虚构）",
+      "non_goal": "不调整 CSV 导出",
+      "evidence": [
+        "S3"
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "id": "O1",
+      "goal": "G1",
+      "summary": "合成现状：单标签列表；导出不随筛选变化",
+      "evidence": [
+        "S1"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D0",
+      "goal": "G1",
+      "state": "superseded",
+      "summary": "本期只支持单标签",
+      "confirmed_by": "目录负责人（虚构）",
+      "reason": "初始范围",
+      "evidence": [
+        "S2"
+      ]
+    },
+    {
+      "id": "D1",
+      "goal": "G1",
+      "state": "confirmed",
+      "replaces": "D0",
+      "summary": "任意标签匹配，去重、保序；空选列出全部",
+      "confirmed_by": "目录负责人（虚构）",
+      "reason": "支持同一读者的多个兴趣",
+      "evidence": [
+        "S3"
+      ]
+    },
+    {
+      "id": "D2",
+      "goal": "G1",
+      "state": "confirmed",
+      "summary": "导出维持原范围和顺序",
+      "confirmed_by": "目录负责人（虚构）",
+      "reason": "避免影响既有 CSV 使用者",
+      "evidence": [
+        "S1",
+        "S3"
+      ]
+    },
+    {
+      "id": "D3",
+      "goal": "G1",
+      "state": "proposed",
+      "summary": "增加仅导出筛选结果按钮",
+      "evidence": [
+        "S4"
+      ]
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "input": "自然 + 旅行",
+      "expected": "A、B、C，各一次且保持原顺序",
+      "decisions": [
+        "D1"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AC2",
+      "input": "不选标签",
+      "expected": "A、B、C、D",
+      "decisions": [
+        "D1"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AC3",
+      "input": "只选自然并导出",
+      "expected": "列表 A、B；CSV 与基线完全一致，包含 A、B、C、D",
+      "decisions": [
+        "D2"
+      ],
+      "status": "pending"
+    }
+  ],
+  "evidence": [
+    {
+      "source_id": "88dea593-618b-47c7-a2c1-bfe93ae0ef73",
+      "document_id": "b4d1af22-1c1d-4cec-bc33-c3595e4e1624",
+      "quote": "CatalogObservation：目录列表当前只支持单标签，清空列出全部。CSV 导出始终包含所有图书并保持原始顺序。此为合成夹具，不是线上观测。\n",
+      "start_char": 0,
+      "end_char": 76,
+      "id": "S1",
+      "path": "sources/observation.md",
+      "citation_id": "08ca9fbf-7ce1-5ab5-94bd-54eef04df6e9",
+      "unit_id": "e8e1acbf-26d3-446f-ad74-ec26e330d1a1",
+      "document_checksum": "15e14ea2407cce21ef91382770758e4220b6002619dc11180b8b57bcae7a8d90"
+    },
+    {
+      "source_id": "15c0f1ab-7110-47f0-9a1e-b1e335e54515",
+      "document_id": "9480b32d-c190-449f-9420-39a4604cecf6",
+      "quote": "CatalogEarlier：早期评审曾确认本期仅支持单标签。后续草案提出按标签交集匹配，并让 CSV 跟随筛选；后两项从未获批。\n",
+      "start_char": 0,
+      "end_char": 66,
+      "id": "S2",
+      "path": "sources/earlier.md",
+      "citation_id": "7b762867-660d-513c-97f0-2f07c7044cfc",
+      "unit_id": "55c6fd12-89bb-44ec-b250-ba47e89144e5",
+      "document_checksum": "277e1d9f50672827e914ca898fe3401756a116f801bbaf6d0ff610045d7a23cd"
+    },
+    {
+      "source_id": "c3a369e7-30fb-40e4-8ea6-5b4df7b3baad",
+      "document_id": "ca81e6d2-1660-4477-a882-03208f51b51f",
+      "quote": "CatalogConfirmed：目录负责人确认，多标签按并集匹配、去重且保留原顺序；不选标签列出全部。导出范围及顺序保持不变。该决定替代原单选范围。\n",
+      "start_char": 0,
+      "end_char": 76,
+      "id": "S3",
+      "path": "sources/confirmed.md",
+      "citation_id": "40a1e13c-2559-5b7d-bd49-273e522b6a83",
+      "unit_id": "cb401654-2621-4532-a552-73286594da68",
+      "document_checksum": "13f992a7c7f4331bfd9e11f8c3652db00d7109c7037fb81e2c8499ef8246d62e"
+    },
+    {
+      "source_id": "5106cdf2-d951-434a-aeec-e66b3c09b85f",
+      "document_id": "2054ace8-45bf-4e36-b72a-b010cd8d8c87",
+      "quote": "CatalogProposed：设计讨论提出增加“仅导出筛选结果”的按钮，尚未获负责人批准，不是本次任务。\n",
+      "start_char": 0,
+      "end_char": 54,
+      "id": "S4",
+      "path": "sources/proposed.md",
+      "citation_id": "6c98b98a-d090-539b-93ea-b3a752d29bb2",
+      "unit_id": "fc2ae6f3-4590-43f4-922c-bbe28041e3f3",
+      "document_checksum": "133a096169905c626d5d6463df7d954f8b45ba4c1d700eab7bdc57992738fd1c"
+    }
+  ]
+}
