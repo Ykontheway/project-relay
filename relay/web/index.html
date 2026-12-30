@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Project Relay · M3 协作工作台</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --panel: #fff;
+      --line: #e5e7eb;
+      --text: #172033;
+      --muted: #667085;
+      --blue: #245bdb;
+      --blue-bg: #eef4ff;
+      --green: #167a4a;
+      --green-bg: #eaf8f0;
+      --orange: #a15c00;
+      --orange-bg: #fff5e5;
+      --red: #b42318;
+      --red-bg: #fff1f0;
+      --gray-bg: #f2f4f7;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; background: rgba(255,255,255,.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
+    h1 { margin: 0; font-size: 17px; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    select, input, textarea, button { font: inherit; }
+    select, input, textarea { width: 100%; border: 1px solid #d0d5dd; border-radius: 8px; padding: 8px 10px; background: #fff; color: var(--text); }
+    textarea { min-height: 58px; resize: vertical; }
+    button { border: 1px solid #d0d5dd; background: #fff; border-radius: 8px; padding: 7px 11px; cursor: pointer; color: var(--text); white-space: nowrap; }
+    button:hover { background: #f9fafb; }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.primary:hover { filter: brightness(.96); }
+    button.success { background: var(--green); border-color: var(--green); color: #fff; }
+    button.danger { color: var(--red); border-color: #f0a9a2; background: #fff; }
+    button.small { padding: 5px 8px; font-size: 12px; border-radius: 7px; }
+    main { max-width: 1440px; margin: 0 auto; padding: 22px 24px 48px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab { border-radius: 999px; padding: 8px 14px; background: #fff; }
+    .tab.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .grid { display: grid; grid-template-columns: 280px minmax(0,1fr) 330px; gap: 16px; align-items: start; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    .panel h2 { margin: 0 0 12px; font-size: 14px; }
+    .meta { color: var(--muted); font-size: 12px; }
+    .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px; font-size: 12px; background: var(--gray-bg); color: #344054; margin: 2px 4px 2px 0; }
+    .badge.blue { background: var(--blue-bg); color: var(--blue); }
+    .badge.green { background: var(--green-bg); color: var(--green); }
+    .badge.orange { background: var(--orange-bg); color: var(--orange); }
+    .badge.red { background: var(--red-bg); color: var(--red); }
+    .action { border: 1px solid var(--line); border-radius: 11px; padding: 11px; margin-bottom: 9px; background: #fcfcfd; }
+    .action-title { font-weight: 650; margin-bottom: 3px; }
+    .action-detail { color: var(--muted); font-size: 12px; }
+    .delivery { border: 1px solid var(--line); border-radius: 14px; padding: 0; margin-bottom: 16px; overflow: hidden; }
+    .delivery-head { padding: 15px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .delivery-title { font-size: 15px; font-weight: 700; }
+    .cols { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .col { padding: 14px 16px; border-right: 1px solid var(--line); }
+    .col:last-child { border-right: 0; }
+    .col h3 { margin: 0 0 10px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .kv { margin: 7px 0; font-size: 13px; }
+    .kv b { color: #344054; }
+    .fact, .proposal, .event { border-left: 3px solid #d0d5dd; padding: 8px 10px; margin: 8px 0; background: #fafafa; border-radius: 0 8px 8px 0; }
+    .fact p, .proposal p, .event p { margin: 4px 0; }
+    .forms { display: grid; gap: 8px; margin-top: 10px; }
+    .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+    .row > input { flex: 1 1 130px; }
+    .timeline-event { padding: 10px 0; border-bottom: 1px solid #eef0f3; }
+    .timeline-event:last-child { border-bottom: 0; }
+    .time { color: #98a2b3; font-size: 11px; }
+    #impact { position: fixed; right: 22px; bottom: 22px; width: min(420px, calc(100vw - 44px)); display: none; z-index: 5; box-shadow: 0 18px 50px rgba(16,24,40,.18); }
+    #impact.show { display: block; }
+    #toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); display: none; background: #172033; color: #fff; padding: 9px 14px; border-radius: 9px; z-index: 6; max-width: min(680px, 90vw); }
+    #toast.error { background: var(--red); }
+    .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } .col { border-right: 0; border-bottom: 1px solid var(--line); } }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Project Relay · 项目协作中枢</h1>
+    <div class="sub">事实、提议、锁定与验收分开记录；AI 影响清单由当前治理状态派生。</div>
+  </div>
+  <div class="row">
+    <span class="meta">当前演示身份</span>
+    <select id="actor" style="width:130px">
+      <option value="alice">alice · 管理员</option>
+      <option value="bob">bob · 研发</option>
+      <option value="carol">carol · 测试/验收</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <div id="tabs" class="tabs"></div>
+  <div class="grid">
+    <aside>
+      <section class="panel">
+        <h2>我的待办</h2>
+        <div id="my-actions"></div>
+      </section>
+      <section class="panel">
+        <h2>项目信息</h2>
+        <div id="project-meta" class="meta"></div>
+      </section>
+      <section class="panel">
+        <h2>AI 可读推进规则</h2>
+        <div id="rules"></div>
+        <div class="forms">
+          <input id="rule-role" placeholder="要求角色，如 qa" />
+          <input id="rule-desc" placeholder="规则说明，如：提交前完成 QA 复验" />
+          <label class="meta"><input id="rule-evidence" type="checkbox" style="width:auto" /> 必须附带证据引用</label>
+          <button class="small primary" id="add-rule">管理员新增提交规则</button>
+        </div>
+      </section>
+    </aside>
+
+    <section id="deliverables"></section>
+
+    <aside>
+      <section class="panel">
+        <h2>变更时间线</h2>
+        <div id="timeline"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<div id="impact" class="panel"></div>
+<div id="toast"></div>
+
+<script>
+const state = { actor: 'alice', workbench: null, projectId: null, dashboard: null };
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const names = { alice: 'Alice', bob: 'Bob', carol: 'Carol' };
+const person = (id) => names[id] || id || '未指定';
+
+function toast(message, isError = false) {
+  const el = $('toast');
+  el.textContent = message;
+  el.className = isError ? 'error' : '';
+  el.style.display = 'block';
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.style.display = 'none'; }, 3600);
+}
+
+function statusBadge(status) {
+  const map = {
+    in_progress: ['blue', '进行中'], in_review: ['orange', '待验收'],
+    accepted: ['green', '已验收'], changes_requested: ['red', '需修改'],
+    todo: ['', '待开始'], blocked: ['red', '阻塞'], done: ['green', '完成']
+  };
+  const [cls, label] = map[status] || ['', status];
+  return `<span class="badge ${cls}">${esc(label)}</span>`;
+}
+
+async function getJSON(url) {
+  const res = await fetch(url);
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+
+async function loadWorkbench(selectFirst = false) {
+  const data = await getJSON(`/api/workbench?actor=${encodeURIComponent(state.actor)}`);
+  state.workbench = data.workbench;
+  const projects = state.workbench.projects;
+  if (selectFirst || !projects.some(p => p.project_id === state.projectId)) {
+    state.projectId = projects[0]?.project_id || null;
+  }
+  renderTabs();
+  renderActions();
+  if (state.projectId) await loadDashboard();
+  else { $('deliverables').innerHTML = '<div class="panel empty">当前身份没有可见项目。</div>'; }
+}
+
+async function loadDashboard() {
+  if (!state.projectId) return;
+  const data = await getJSON(`/api/dashboard?actor=${encodeURIComponent(state.actor)}&project=${encodeURIComponent(state.projectId)}`);
+  state.dashboard = data.dashboard;
+  renderProjectMeta();
+  renderRules();
+  renderDeliverables();
+  renderTimeline();
+}
+
+function renderTabs() {
+  $('tabs').innerHTML = state.workbench.projects.map(p => `
+    <button class="tab ${p.project_id === state.projectId ? 'active' : ''}" data-project="${esc(p.project_id)}">
+      ${esc(p.name)} · ${p.my_action_count}
+    </button>`).join('');
+  document.querySelectorAll('[data-project]').forEach(btn => btn.onclick = async () => {
+    state.projectId = btn.dataset.project;
+    await loadDashboard(); renderTabs();
+  });
+}
+
+function renderActions() {
+  const items = state.workbench.needs_me;
+  $('my-actions').innerHTML = items.length ? items.map(item => `
+    <div class="action">
+      <div class="action-title">${esc(item.title)}</div>
+      <div class="action-detail">${esc(item.detail)}</div>
+      <div class="meta" style="margin-top:6px">类型：${esc(item.kind)}</div>
+    </div>`).join('') : '<div class="empty">当前没有必须由你处理的事项。</div>';
+}
+
+function renderProjectMeta() {
+  const d = state.dashboard;
+  const p = d.project;
+  const stageName = d.stages.find(s => s.id === d.current_stage_id)?.name || '未分阶段';
+  const me = p.members[state.actor];
+  $('project-meta').innerHTML = `
+    <div><b>${esc(p.name)}</b> <span class="badge blue">v${p.version}</span></div>
+    <p>${esc(p.goal || '未设置项目目标')}</p>
+    <div class="kv">当前阶段：${esc(stageName)}</div>
+    <div class="kv">我的角色：${(me?.roles || []).map(r => `<span class="badge">${esc(r)}</span>`).join('')}</div>
+    <div class="kv">成员：${Object.entries(p.members).filter(([,m]) => m.status === 'active').map(([id,m]) => `${esc(person(id))}(${esc(m.roles.join('/'))})`).join('，')}</div>
+    <p class="meta">${esc(d.coordination_note)}</p>`;
+}
+
+function renderRules() {
+  const rules = Object.values(state.dashboard.project.progression_rules || {});
+  $('rules').innerHTML = rules.length ? rules.map(rule => `
+    <div class="fact">
+      <b>${esc(rule.required_role)} · ${rule.enabled ? '启用中' : '已停用'}</b>
+      <p>${esc(rule.description)}</p>
+      <div class="time">v${rule.version} · ${rule.require_evidence ? '需证据' : '仅需角色事实'}</div>
+      ${rule.enabled ? `<button class="small danger" data-disable-rule="${esc(rule.id)}">停用</button>` : ''}
+    </div>`).join('') : '<div class="empty">暂无额外推进规则；默认权限和验收边界仍生效。</div>';
+  document.querySelectorAll('[data-disable-rule]').forEach(btn => {
+    btn.onclick = () => sendCommand('update_progression_rule', { rule_id: btn.dataset.disableRule, enabled: false });
+  });
+}
+
+function proposalHTML(d) {
+  const pending = d.management.pending_proposals || [];
+  if (!pending.length) return '';
+  return pending.map(p => `
+    <div class="proposal">
+      <b>待确认提议 ${esc(p.id)}</b>
+      <p>申请日期：<b>${esc(p.requested_value)}</b></p>
+      <p class="meta">${esc(p.reason)}</p>
+      <div class="forms">
+        <textarea data-reason="${p.id}" placeholder="审批原因（批准/拒绝均需记录）"></textarea>
+        <div class="row">
+          <button class="success small" data-command="decide_proposal" data-proposal="${p.id}" data-decision="approved">批准</button>
+          <button class="danger small" data-command="decide_proposal" data-proposal="${p.id}" data-decision="rejected">拒绝</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function formsHTML(d) {
+  const id = d.commitment.deliverable_id;
+  const locked = d.management.due_date_control?.locked;
+  const review = d.management.status === 'in_review';
+  const canSubmit = ['in_progress', 'changes_requested'].includes(d.management.status);
+  return `
+    <div class="forms">
+      <input data-fact="${id}" placeholder="补充事实，例如：回归用例已通过" />
+      <button class="small" data-command="add_fact" data-id="${id}">记录事实</button>
+
+      <div class="row">
+        <input type="date" data-date="${id}" />
+        <input data-proposal-reason="${id}" placeholder="改期原因" />
+        <button class="small" data-command="propose_due_date" data-id="${id}">发起改期提议</button>
+      </div>
+
+      <div class="row">
+        <input data-lock-reason="${id}" placeholder="${locked ? '解锁原因' : '锁定原因'}" />
+        <button class="small ${locked ? '' : 'danger'}" data-command="${locked ? 'unlock_due_date' : 'lock_due_date'}" data-id="${id}">
+          ${locked ? '管理员解锁日期' : '管理员锁定日期'}
+        </button>
+      </div>
+
+      ${canSubmit ? `
+        <div class="row">
+          <input data-submit-summary="${id}" placeholder="提交验收说明" />
+          <button class="primary small" data-command="submit_for_acceptance" data-id="${id}">提交验收</button>
+        </div>` : ''}
+
+      ${review ? `
+        <div class="row">
+          <input data-accept-reason="${id}" placeholder="验收意见" />
+          <button class="success small" data-command="record_acceptance" data-id="${id}" data-decision="accepted">通过</button>
+          <button class="danger small" data-command="record_acceptance" data-id="${id}" data-decision="changes_requested">退回</button>
+        </div>` : ''}
+    </div>`;
+}
+
+function renderDeliverables() {
+  const items = state.dashboard.deliverables;
+  $('deliverables').innerHTML = items.map(d => {
+    const c = d.commitment, m = d.management;
+    const facts = d.facts.slice(-4).reverse().map(f => `
+      <div class="fact"><b>${esc(person(f.created_by))}</b><p>${esc(f.summary)}</p><div class="time">${esc(f.created_at)}</div></div>`).join('') || '<div class="empty">暂无事实记录</div>';
+    const tasks = d.tasks.map(t => `<span class="badge">${esc(t.title)} · ${statusBadge(t.status)}</span>`).join('');
+    return `
+    <article class="delivery" data-delivery="${c.deliverable_id}">
+      <div class="delivery-head">
+        <div><div class="delivery-title">${esc(c.title)}</div><div class="meta">${esc(c.deliverable_id)} · 负责人 ${esc(person(c.owner_id))} · 验收 ${esc(person(c.acceptor_id))}</div></div>
+        <div>${statusBadge(m.status)} ${m.due_date_control?.locked ? '<span class="badge red">日期受控</span>' : ''}</div>
+      </div>
+      <div class="cols">
+        <section class="col">
+          <h3>承诺</h3>
+          <div class="kv">日期：<b>${esc(c.due_date || '未设置')}</b></div>
+          <div class="kv">标准：${esc(c.criteria || '未设置')}</div>
+          <div class="kv">任务：${tasks || '<span class="meta">无</span>'}</div>
+          <div class="meta">日期编辑者：${(c.due_date_editor_ids || []).map(person).join('、') || '仅管理员'}</div>
+        </section>
+        <section class="col">
+          <h3>AI 可核实事实</h3>
+          ${facts}
+          ${proposalHTML(d)}
+          ${formsHTML(d)}
+        </section>
+        <section class="col">
+          <h3>人的管理结论</h3>
+          <div class="kv">状态：${statusBadge(m.status)}</div>
+          <div class="kv">提交人：${esc(person(m.submitted_by))}</div>
+          ${m.acceptance ? `<div class="fact"><b>${esc(person(m.acceptance.decided_by))} · ${esc(m.acceptance.decision)}</b><p>${esc(m.acceptance.reason)}</p><div class="time">${esc(m.acceptance.decided_at)}</div></div>` : '<div class="empty">尚未形成人工验收结论。</div>'}
+          ${m.due_date_control?.locked ? `<div class="fact"><b>锁定原因</b><p>${esc(m.due_date_control.reason)}</p><div class="time">${esc(person(m.due_date_control.locked_by))} · ${esc(m.due_date_control.locked_at)}</div></div>` : ''}
+        </section>
+      </div>
+    </article>`;
+  }).join('');
+  bindCommands();
+}
+
+function renderTimeline() {
+  $('timeline').innerHTML = state.dashboard.timeline.slice(0, 30).map(e => `
+    <div class="timeline-event">
+      <div><b>${esc(e.label)}</b> <span class="time">v${e.version} · ${esc(person(e.actor_id))}</span></div>
+      ${e.reason ? `<p class="meta">${esc(e.reason)}</p>` : ''}
+      ${e.fact ? `<p>${esc(e.fact.summary)}</p>` : ''}
+      <div class="time">${esc(e.at)}</div>
+    </div>`).join('');
+}
+
+function showImpact(impact) {
+  if (!impact) return;
+  const actions = (impact.next_actions || []).map(a => `<li>${esc(a.hint || a.kind)}</li>`).join('');
+  $('impact').innerHTML = `<h2>${esc(impact.headline)}</h2><p>${esc(impact.body || '')}</p>${actions ? `<ul>${actions}</ul>` : ''}<div class="row"><button class="small" onclick="document.getElementById('impact').classList.remove('show')">知道了</button></div>`;
+  $('impact').classList.add('show');
+}
+
+async function sendCommand(command, payload) {
+  try {
+    const res = await fetch('/api/commands', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ actor: state.actor, command, payload: { project_id: state.projectId, ...payload } })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    state.dashboard = data.dashboard;
+    state.workbench = data.workbench;
+    renderDeliverables(); renderTimeline(); renderActions(); renderTabs(); renderProjectMeta();
+    showImpact(data.impact);
+    toast('已保存并生成新版本');
+  } catch (err) { toast(err.message, true); }
+}
+
+function value(selector) { return document.querySelector(selector)?.value?.trim() || ''; }
+
+function bindCommands() {
+  document.querySelectorAll('[data-command]').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.id;
+      const command = btn.dataset.command;
+      if (command === 'add_fact') {
+        const summary = value(`[data-fact="${id}"]`);
+        if (!summary) return toast('请先填写事实内容', true);
+        return sendCommand(command, { entity_type: 'deliverable', entity_id: id, summary });
+      }
+      if (command === 'propose_due_date') {
+        const due_date = value(`[data-date="${id}"]`);
+        const reason = value(`[data-proposal-reason="${id}"]`);
+        if (!due_date || !reason) return toast('日期和改期原因必填', true);
+        return sendCommand(command, { deliverable_id: id, due_date, reason });
+      }
+      if (command === 'lock_due_date' || command === 'unlock_due_date') {
+        const reason = value(`[data-lock-reason="${id}"]`);
+        if (!reason) return toast('锁定/解锁原因必填', true);
+        return sendCommand(command, { deliverable_id: id, reason });
+      }
+      if (command === 'decide_proposal') {
+        const pid = btn.dataset.proposal;
+        const reason = value(`[data-reason="${pid}"]`);
+        if (!reason) return toast('审批原因必填', true);
+        return sendCommand(command, { proposal_id: pid, decision: btn.dataset.decision, reason });
+      }
+      if (command === 'submit_for_acceptance') {
+        const summary = value(`[data-submit-summary="${id}"]`);
+        return sendCommand(command, { deliverable_id: id, summary: summary || '提交验收' });
+      }
+      if (command === 'record_acceptance') {
+        const reason = value(`[data-accept-reason="${id}"]`);
+        if (!reason) return toast('验收意见必填', true);
+        return sendCommand(command, { deliverable_id: id, decision: btn.dataset.decision, reason });
+      }
+    };
+  });
+}
+
+$('actor').value = state.actor;
+$('actor').onchange = async (e) => { state.actor = e.target.value; await loadWorkbench(true); };
+$('add-rule').onclick = () => {
+  const required_role = $('rule-role').value.trim();
+  const description = $('rule-desc').value.trim();
+  if (!required_role || !description) return toast('角色和规则说明必填', true);
+  sendCommand('add_progression_rule', {
+    required_role, description, require_evidence: $('rule-evidence').checked,
+  }).then(() => { $('rule-role').value = ''; $('rule-desc').value = ''; $('rule-evidence').checked = false; });
+};
+loadWorkbench(true).catch(err => toast(err.message, true));
+</script>
+</body>
+</html>

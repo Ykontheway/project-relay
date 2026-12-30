@@ -65,6 +65,8 @@ class ProjectWorkspace:
             state = {'format': 1, 'projects': {}}
         if not isinstance(state, dict) or state.get('format') != 1 or not isinstance(state.get('projects'), dict):
             raise ValidationError('unsupported workspace format')
+        for project in state['projects'].values():
+            project.setdefault('progression_rules', {})
         self.state = state
         self._clock = clock or _now
 
@@ -90,6 +92,7 @@ class ProjectWorkspace:
         project = self.state['projects'].get(project_id)
         if project is None:
             raise NotFound(f'unknown project: {project_id}')
+        project.setdefault('progression_rules', {})
         return project
 
     def _member(self, project, actor_id, *, admin=False):
@@ -187,6 +190,7 @@ class ProjectWorkspace:
             'tasks': {},
             'facts': [],
             'proposals': {},
+            'progression_rules': {},
             'control_points': {},
             'seq': 0,
             'version': 0,
@@ -620,6 +624,94 @@ class ProjectWorkspace:
             command_id=command_id, fingerprint=fingerprint,
         )
 
+    def add_progression_rule(self, actor_id, project_id, trigger, required_role, description, *,
+                             require_evidence=False, expected_version=None, command_id=None):
+        project = self._project(project_id)
+        self._member(project, actor_id, admin=True)
+        if trigger != 'submit_for_acceptance':
+            raise ValidationError('only submit_for_acceptance rules are supported in M3')
+        required_role = _text(required_role, 'required_role')
+        description = _text(description, 'description')
+        if not isinstance(require_evidence, bool):
+            raise ValidationError('require_evidence must be boolean')
+        fingerprint = self._fingerprint(
+            ('rule.create', trigger, required_role, description, require_evidence, expected_version)
+        )
+        duplicate, done = self._begin(project, expected_version, command_id, fingerprint)
+        if done:
+            return duplicate
+        rule_id = self._next_id(project, 'R')
+        rule = {
+            'id': rule_id,
+            'trigger': trigger,
+            'required_role': required_role,
+            'description': description,
+            'require_evidence': require_evidence,
+            'enabled': True,
+            'version': 1,
+            'created_by': actor_id,
+            'created_at': self._clock(),
+            'updated_at': self._clock(),
+        }
+        project['progression_rules'][rule_id] = rule
+        return self._finish(
+            project, actor=actor_id, action='progression_rule.created',
+            entity_type='progression_rule', entity_id=rule_id, reason=description,
+            changes={'rule': rule}, command_id=command_id, fingerprint=fingerprint,
+        )
+
+    def update_progression_rule(self, actor_id, project_id, rule_id, *, required_role=None,
+                               description=None, enabled=None, expected_version=None, command_id=None):
+        project = self._project(project_id)
+        self._member(project, actor_id, admin=True)
+        rule = project.get('progression_rules', {}).get(rule_id)
+        if rule is None:
+            raise NotFound(f'unknown progression rule: {rule_id}')
+        changes = {}
+        if required_role is not None:
+            required_role = _text(required_role, 'required_role')
+            changes['required_role'] = {'from': rule['required_role'], 'to': required_role}
+            rule['required_role'] = required_role
+        if description is not None:
+            description = _text(description, 'description')
+            changes['description'] = {'from': rule['description'], 'to': description}
+            rule['description'] = description
+        if enabled is not None:
+            if not isinstance(enabled, bool):
+                raise ValidationError('enabled must be boolean')
+            changes['enabled'] = {'from': rule['enabled'], 'to': enabled}
+            rule['enabled'] = enabled
+        if not changes:
+            raise ValidationError('at least one rule field must change')
+        fingerprint = self._fingerprint(('rule.update', rule_id, changes, expected_version))
+        duplicate, done = self._begin(project, expected_version, command_id, fingerprint)
+        if done:
+            return duplicate
+        rule['version'] += 1
+        rule['updated_at'] = self._clock()
+        return self._finish(
+            project, actor=actor_id, action='progression_rule.updated',
+            entity_type='progression_rule', entity_id=rule_id, changes=changes,
+            command_id=command_id, fingerprint=fingerprint,
+        )
+
+    def _missing_submission_rules(self, project, deliverable_id):
+        missing = []
+        facts = [f for f in project['facts']
+                 if f['entity_type'] == 'deliverable' and f['entity_id'] == deliverable_id]
+        for rule in project.get('progression_rules', {}).values():
+            if not rule.get('enabled') or rule.get('trigger') != 'submit_for_acceptance':
+                continue
+            role = rule['required_role']
+            satisfied = any(
+                role in self._member(project, fact['created_by']).get('roles', [])
+                and (not rule.get('require_evidence') or bool(fact.get('evidence')))
+                for fact in facts
+            )
+            if not satisfied:
+                missing.append(rule)
+        return missing
+
     def submit_for_acceptance(self, actor_id, project_id, deliverable_id, *, summary=None,
                               evidence=None, expected_version=None, command_id=None):
         project = self._project(project_id)
@@ -637,6 +729,12 @@ class ProjectWorkspace:
         duplicate, done = self._begin(project, expected_version, command_id, fingerprint)
         if done:
             return duplicate
+        missing_rules = self._missing_submission_rules(project, deliverable_id)
+        if missing_rules:
+            descriptions = '；'.join(
+                f"{rule['required_role']}: {rule['description']}" for rule in missing_rules
+            )
+            raise GovernanceError(f'提交验收未满足管理员配置的推进规则：{descriptions}')
         deliverable['status'] = 'in_review'
         deliverable['submitted_by'] = actor_id
         deliverable['submitted_at'] = self._clock()

@@ -18,10 +18,19 @@ def main():
     cap.add_argument('--root', type=Path, required=True)
     cap.add_argument('--path', required=True, help='normalized text mirror under --root')
     cap.add_argument('--id', required=True)
+    serve = sub.add_parser('serve', help='run the local M3 collaboration workbench')
+    serve.add_argument('--data', type=Path, help='workspace JSON path')
+    serve.add_argument('--demo', action='store_true', help='seed a deterministic demo when data is absent')
+    serve.add_argument('--host', default='127.0.0.1')
+    serve.add_argument('--port', type=int, default=8765)
     args = ap.parse_args()
     try:
         if args.cmd == 'capture':
             result = capture(read_json(sys.stdin), args.root, args.path, args.id)
+        elif args.cmd == 'serve':
+            from .server import run
+            run(args.data, host=args.host, port=args.port, demo=args.demo)
+            return 0
         else:
             with args.file.open(encoding='utf-8') as f:
                 result = validate(read_json(f), args.file.parent, project=args.project,
